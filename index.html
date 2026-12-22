@@ -975,6 +975,68 @@
   .lightbox.kb-full .lightbox-close,.lightbox.kb-full .kb-lb-bar{position:fixed;}
   body.light .rte-render h2{color:#1c1428;}
   @media (max-width:700px){.kb-pager{grid-template-columns:1fr;}}
+
+  /* ===================== НОВИЙ ВИГЛЯД (22.12.2026): мінімалізм, як у прев'ю =====================
+     Окремий шар поверх старих стилів — логіку не чіпає. Відкотити = видалити цей блок. */
+  :root{--kb-panel:#15131c;--kb-soft:#1c1926;--kb-line:#26222f;--kb-text2:#cdc7dc;--kb-accent:#8fb1e4;--kb-accent-soft:rgba(143,177,228,.1);}
+  body.light{--kb-panel:#ffffff;--kb-soft:#f3f1fa;--kb-line:#e6e2f0;--kb-text2:#463d57;--kb-accent:#3D6FB8;--kb-accent-soft:rgba(61,111,184,.08);}
+  body{background:#110f17 !important;}
+  body.light{background:#fbfaff !important;}
+  #ttnWatermark{opacity:.25;}
+  /* шапка */
+  header{padding:10px 20px;background:var(--kb-panel);backdrop-filter:none;-webkit-backdrop-filter:none;border-bottom:1px solid var(--kb-line);}
+  .top-nav .nav-item{padding:6px 12px;border-radius:7px;font-weight:500;background:transparent;border-color:transparent;color:var(--kb-text2);}
+  .top-nav .nav-item:hover{background:var(--kb-soft);border-color:transparent;}
+  .top-nav .nav-item.active{background:var(--kb-accent-soft);color:var(--kb-accent);border-color:transparent;box-shadow:none;}
+  #navCollapseBtn{background:transparent;border-color:var(--kb-line);border-radius:7px;width:32px;height:32px;}
+  /* ліве дерево */
+  nav{background:transparent;border-right:1px solid var(--kb-line);padding:14px 0 40px;}
+  .nav-heading{font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:500;letter-spacing:.12em;color:var(--muted);padding:14px 12px 6px;margin:0 8px;border-radius:6px;}
+  .nav-heading.expanded{color:var(--text);}
+  .nav-item{margin:1px 8px;padding:6px 10px;font-size:13px;border-radius:6px;color:var(--kb-text2);border:0;}
+  .nav-item:hover{background:var(--kb-soft);color:var(--text);}
+  .nav-item.active{background:var(--kb-accent-soft);color:var(--kb-accent);font-weight:500;border:0;box-shadow:none;}
+  .nav-sub .nav-item{font-size:12.5px;}
+  body.light .nav-item{color:var(--kb-text2);}
+  body.light .nav-item.active{color:var(--kb-accent);background:var(--kb-accent-soft);}
+  /* сторінка */
+  main{padding:34px 48px 80px;max-width:860px;}
+  body.nav-collapsed main{max-width:1000px;}
+  .crumb{font-size:12px;letter-spacing:0;margin-bottom:12px;}
+  h1.title{font-size:30px;font-weight:600;letter-spacing:-.02em;line-height:1.2;display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
+  body.light h1.title{color:#231a33;}
+  .edit-toggle-btn{font-size:12px;padding:5px 10px;border-radius:7px;background:transparent;border:1px solid var(--kb-line);color:var(--kb-text2);box-shadow:none;}
+  .edit-toggle-btn:hover{border-color:var(--kb-accent);color:var(--kb-accent);box-shadow:none;}
+  .back-link{background:transparent;border:1px solid var(--kb-line);border-radius:7px;font-size:12px;padding:5px 10px;}
+  /* текст статті — без «скляної» картки, просто спокійна колонка */
+  .card.rte-render{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;border:0;box-shadow:none;padding:6px 0 0;border-top:1px solid var(--kb-line);border-radius:0;
+    font-size:15px;line-height:1.75;color:var(--kb-text2);}
+  .card.rte-render b,.card.rte-render strong{color:var(--text);}
+  body.light .card.rte-render b,body.light .card.rte-render strong{color:#231a33;}
+  .card.rte-render h3{font-size:16.5px;font-weight:600;margin:1.6em 0 .5em;}
+  .card.rte-render img,.rte-render .rte-img-wrap img{border:1px solid var(--kb-line);border-radius:8px;}
+  .card.rte-render table td,.card.rte-render table th{border-color:var(--kb-line);}
+  /* решта карток (тест, «Ця стаття допомогла?», пов'язані, пропозиції) — пласкі */
+  .card{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;border:1px solid var(--kb-line);border-radius:10px;}
+  /* зміст статті: на широкому екрані — праворуч, як у прев'ю */
+  .toc{background:transparent;border:0;border-left:1px solid var(--kb-line);border-radius:0;padding:4px 0 4px 14px;}
+  .toc a{border-left:0;padding:4px 0;color:var(--muted);font-size:12.5px;}
+  .toc a:hover{color:var(--kb-accent);}
+  @media (min-width:1500px){
+    .toc{position:fixed;right:28px;top:110px;width:230px;max-height:calc(100vh - 140px);overflow:auto;margin:0;}
+  }
+  /* розділи й головна: пласкі картки без «стрибків», підрозділи — тихі посилання замість таблеток */
+  .canvas-card{background:var(--kb-panel);border:1px solid var(--kb-line);border-radius:10px;box-shadow:none;}
+  .canvas-card:hover{transform:none;box-shadow:none;background:var(--kb-soft);border-color:var(--kb-line);}
+  .canvas-card:hover .cc-title{color:var(--kb-accent);}
+  .canvas-card:hover .cc-icon{transform:none;}
+  .canvas-card .cc-title{font-weight:500;}
+  body.light .canvas-card .cc-title{color:#231a33;}
+  .cc-children{gap:2px 14px;margin-top:10px;}
+  .cc-child-btn{background:transparent;border:0;border-radius:0;padding:2px 0;font-size:12.5px;color:var(--kb-text2);}
+  .cc-child-btn:hover{background:transparent;color:var(--kb-accent);text-decoration:underline;text-underline-offset:3px;}
+  .home-search{border-radius:10px;background:var(--kb-panel);border-color:var(--kb-line);}
+  .home-title{font-weight:600;letter-spacing:-.02em;}
 </style>
 </head>
 <body>
