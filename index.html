@@ -3095,6 +3095,11 @@ function bindNodeCard(card, id){
    Фікс: кешуємо проміс завантаження, що триває, — усі одночасні виклики чекають саме
    його, а не стартують власне паралельне завантаження. */
 let adminArticlesLoadPromise = null;
+let ADMIN_LOAD_OK = false;
+function kbLoadFailed(){
+  if(document.getElementById('kbLoadErr')) return;
+  document.body.insertAdjacentHTML('afterbegin', '<div id="kbLoadErr" role="alert" style="position:sticky;top:0;z-index:100;background:#e35c7d;color:#fff;padding:10px 16px;text-align:center;font-size:13.5px">Не вдалося завантажити статті з бази. <button type="button" onclick="location.reload()" style="margin-left:8px;border:0;border-radius:6px;padding:4px 12px;cursor:pointer;font:inherit">Оновити сторінку</button></div>');
+}
 async function loadAdminArticles(){
   if(ADMIN_ARTICLES.length) return;
   if(adminArticlesLoadPromise) return adminArticlesLoadPromise;
@@ -3117,7 +3122,14 @@ async function loadAdminArticles(){
           }catch(e){}
         }
       }
-    }catch(e){ /* no data yet */ }
+      /* порожня відповідь теж підозріла (у бойовій базі статті є завжди) — засівати не можна */
+      ADMIN_LOAD_OK = ADMIN_ARTICLES.length > 0;
+      if(!ADMIN_LOAD_OK) kbLoadFailed();
+    }catch(e){
+      /* база не відповіла (мережа/перезапуск) — це НЕ «статей немає»: нічого не засіваємо і просимо оновити сторінку */
+      ADMIN_LOAD_OK = false;
+      kbLoadFailed();
+    }
     applyDefaultNavCollapse();
   })();
   await adminArticlesLoadPromise;
@@ -3133,6 +3145,9 @@ function seedBodyFromKB(key){
   return cards.map(c=>c.innerHTML).join('');
 }
 async function seedBuiltinArticles(){
+  /* засіваємо вбудовані статті лише коли база точно відповіла — інакше при збої мережі
+     стартовий текст перезаписав би вже відредаговані статті */
+  if(!ADMIN_LOAD_OK) return;
   for(const key of Object.keys(KB)){
     if(ADMIN_ARTICLES.find(a=>a.id===key)) continue; // already saved (possibly already edited) — don't overwrite
     const kbData = KB[key];
