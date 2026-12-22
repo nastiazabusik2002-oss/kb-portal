@@ -946,6 +946,35 @@
   .assistant-panel-body .chat{gap:12px;}
   .assistant-panel-body .bubble{max-width:100%;padding:12px 14px;font-size:13.5px;}
   .assistant-panel-body .restart{margin-top:12px;}
+
+  /* ===== Читабельна стаття + посилання (22.12.2026) ===== */
+  .rte-render{font-size:14.5px;line-height:1.72;}
+  .rte-render small{font-size:inherit;}
+  .rte-render li{margin:.25em 0;}
+  .rte-render h2{font-size:19px;margin:24px 0 10px;font-family:'Space Grotesk',sans-serif;color:#fff;scroll-margin-top:90px;}
+  .rte-render h3,.rte-render h4{scroll-margin-top:90px;}
+  .rte-render img{max-width:100%;height:auto;cursor:zoom-in;}
+  .rte-render .rte-img-wrap{max-width:100% !important;}
+  .rte-render table{display:block;max-width:100%;overflow-x:auto;}
+  .kb-hlink{opacity:0;margin-left:8px;border:0;background:none;color:var(--muted);cursor:pointer;font:500 13px 'JetBrains Mono',monospace;vertical-align:middle;padding:0 4px;}
+  .kb-hlink:hover{color:var(--cyan);}
+  .rte-render h2:hover .kb-hlink,.rte-render h3:hover .kb-hlink,.rte-render h4:hover .kb-hlink,.kb-hlink:focus{opacity:1;}
+  .crumb a.kb-crumb{color:var(--muted);text-decoration:none;cursor:pointer;}
+  .crumb a.kb-crumb:hover{color:var(--cyan);}
+  .crumb .kb-sep{opacity:.45;margin:0 6px;}
+  .kb-pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:26px 0 8px;}
+  .kb-pager button{text-align:left;border:1px solid var(--glass-border);background:transparent;border-radius:10px;padding:11px 14px;cursor:pointer;color:var(--text);font:inherit;}
+  .kb-pager button:last-child{text-align:right;}
+  .kb-pager button:hover{border-color:var(--cyan);color:var(--cyan);}
+  .kb-pager small{display:block;color:var(--muted);font:11px 'JetBrains Mono',monospace;margin-bottom:2px;}
+  .lightbox.kb-full{align-items:flex-start;justify-content:flex-start;overflow:auto;cursor:zoom-out;}
+  .lightbox.kb-full img{max-width:none;max-height:none;margin:auto;}
+  .lightbox .kb-lb-bar{position:absolute;top:22px;left:28px;display:flex;gap:8px;align-items:center;color:#cdc7dc;font:12px 'JetBrains Mono',monospace;z-index:2;}
+  .lightbox .kb-lb-bar button{border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);color:#fff;border-radius:8px;padding:6px 11px;cursor:pointer;font:12.5px Inter,sans-serif;}
+  .lightbox .kb-lb-bar button:hover{border-color:#fff;}
+  .lightbox.kb-full .lightbox-close,.lightbox.kb-full .kb-lb-bar{position:fixed;}
+  body.light .rte-render h2{color:#1c1428;}
+  @media (max-width:700px){.kb-pager{grid-template-columns:1fr;}}
 </style>
 </head>
 <body>
@@ -1285,8 +1314,12 @@ let ADMIN_ARTICLES = [];
 let ACTIVE_EDITOR = null; // {isDirty:()=>bool, onLeave:()=>void}
 
 function render(view){
+  if(kbRenderCore(view) === false) return;   // залишились у редакторі — адресу не міняємо
+  kbSyncRoute(view);
+}
+function kbRenderCore(view){
   if(ACTIVE_EDITOR){
-    if(ACTIVE_EDITOR.isDirty() && !confirm('У вас є незбережені зміни. Перейти без збереження?')) return;
+    if(ACTIVE_EDITOR.isDirty() && !confirm('У вас є незбережені зміни. Перейти без збереження?')) return false;
     ACTIVE_EDITOR.onLeave();
     ACTIVE_EDITOR = null;
   }
@@ -1326,8 +1359,9 @@ function render(view){
 
   main.innerHTML = `
     ${admin ? `<div class="back-link" id="articleBackLink">← Назад</div>` : ''}
-    <div class="crumb">${admin ? articleBreadcrumb(admin) : data.crumb}</div>
+    <div class="crumb">${admin ? kbCrumbLinks(admin) : data.crumb}</div>
     <h1 class="title">${data.title}
+      <button class="edit-toggle-btn" id="kbLinkBtn" type="button" title="Скопіювати посилання на цю сторінку">🔗 Посилання</button>
       <button class="edit-toggle-btn" id="printBtn" type="button" title="Друк / PDF">🖨 Друк</button>
       <button class="edit-toggle-btn" id="favToggleBtn" type="button">☆ Читати пізніше</button>
       ${admin ? '<button class="edit-toggle-btn admin-only" id="pageEditBtn">✎ Редагувати</button>' : ''}
@@ -1338,13 +1372,16 @@ function render(view){
     ${admin ? `<div class="card rte-render">${data.body}</div>` : data.render()}
     ${admin ? renderRelatedBlock(admin) : ''}
     ${admin && admin.quiz && admin.quiz.length ? renderQuizBlock(admin.quiz) : ''}
+    ${admin ? kbPagerHtml(admin) : ''}
     ${admin ? renderFeedbackBlock(admin) : ''}
     ${admin ? renderSuggestBlock() : ''}
   `;
   extractQuickLinks(main);
   buildTOC();
+  kbHeadingLinks(main, view);
   hydrateInlineSchemes(main);
   attachFavButton(view);
+  document.getElementById('kbLinkBtn').addEventListener('click', ()=>kbCopy(kbLinkFor(view)));
   document.getElementById('printBtn').addEventListener('click', ()=>window.print());
   if(admin){
     document.getElementById('pageEditBtn').addEventListener('click', ()=>renderArticleEditPage(admin));
@@ -2294,7 +2331,7 @@ function buildTOC(){
   const seen = {};
   const items = [];
   headings.forEach(h=>{
-    let slug = h.textContent.trim().toLowerCase().replace(/[^a-zа-яїієґ0-9]+/gi,'-').replace(/^-+|-+$/g,'');
+    let slug = kbSlug(h.textContent);
     if(!slug) slug='sec';
     if(seen[slug]!=null){ seen[slug]++; slug += '-'+seen[slug]; } else { seen[slug]=0; }
     h.id = slug;
@@ -4889,7 +4926,7 @@ document.getElementById('gateAgentBtn').addEventListener('click', async ()=>{
      порожнього пошуку */
   document.getElementById('searchInput').value = '';
   closeGate();
-  render('home');
+  kbStartView();
   refreshNotifBadge();
 });
 document.getElementById('gateAdminBtn').addEventListener('click', ()=>{
@@ -5014,12 +5051,165 @@ document.getElementById('searchInput').addEventListener('input', (e)=>{
   });
 });
 
+
+/* ================= ЧИТАБЕЛЬНІ ПОСИЛАННЯ (22.12.2026) =================
+   Кожна сторінка має адресу на кшталт #avia-support-office/bronuvannia/bahazh/status-bahazhu,
+   розділ статті — ще й ~назва-розділу. Посилання можна кинути агенту: відкриється саме ця сторінка. */
+const KB_TR = {а:'a',б:'b',в:'v',г:'h',ґ:'g',д:'d',е:'e',є:'ie',ж:'zh',з:'z',и:'y',і:'i',ї:'i',й:'i',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'kh',ц:'ts',ч:'ch',ш:'sh',щ:'shch',ь:'',ю:'iu',я:'ia','’':'',"'":'',ы:'y',э:'e',ё:'io',ъ:''};
+function kbSlug(s){
+  return String(s||'').toLowerCase().split('').map(c=>KB_TR[c] ?? c).join('')
+    .replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,48) || 'storinka';
+}
+function kbChain(a){ const c=[]; const seen=new Set(); while(a && !seen.has(a.id)){ seen.add(a.id); c.unshift(a); a = a.parentId ? ADMIN_ARTICLES.find(x=>x.id===a.parentId) : null; } return c; }
+function kbArticleRoute(a){
+  const chain = kbChain(a);
+  return kbSlug(cleanCrumb(chain[0].crumb||'') || 'kb') + '/' + chain.map(x=>kbSlug(x.title)).join('/');
+}
+const KB_PLAIN_VIEWS = ['tests','mine','assistant'];
+function kbRouteOf(view){
+  if(!view || view==='home') return '';
+  if(view.startsWith('section:')) return 'rozdil/' + kbSlug(cleanCrumb(decodeURIComponent(view.slice(8))));
+  if(KB_PLAIN_VIEWS.includes(view)) return view;
+  const a = ADMIN_ARTICLES.find(x=>x.id===view);
+  if(a) return kbArticleRoute(a);
+  if(KB[view]) return 'kb/' + view;
+  return null;   // службові сторінки адміна — адресу не чіпаємо
+}
+function kbViewOf(hash){
+  let route = String(hash||'').replace(/^#/,'');
+  try{ route = decodeURIComponent(route); }catch(e){}
+  const [path, anchor] = route.split('~');
+  if(!path) return {view:'home'};
+  if(KB_PLAIN_VIEWS.includes(path)) return {view:path};
+  if(path.startsWith('rozdil/')){
+    const crumb = [...new Set(ADMIN_ARTICLES.filter(a=>!a.parentId).map(a=>a.crumb))].find(c=>kbSlug(cleanCrumb(c||''))===path.slice(7));
+    return {view: crumb ? 'section:'+encodeURIComponent(crumb) : 'home'};
+  }
+  if(path.startsWith('kb/') && KB[path.slice(3)]) return {view:path.slice(3), anchor};
+  const a = ADMIN_ARTICLES.find(x=>kbArticleRoute(x)===path)
+         || ADMIN_ARTICLES.find(x=>kbSlug(x.title)===path.split('/').pop());   // стару адресу після перейменування розділу теж впізнаємо
+  return a ? {view:a.id, anchor} : {view:'home'};
+}
+function kbSyncRoute(view){
+  const r = kbRouteOf(view);
+  if(r === null) return;
+  const want = r ? '#'+r : '';
+  if(location.hash === want || (!r && !location.hash) || (r && location.hash.startsWith(want + '~'))) return;   // та сама сторінка (можливо, з розділом) — не чіпаємо
+  try{ history.pushState({kb:1}, '', r ? '#'+r : location.pathname + location.search); }catch(e){}
+}
+function kbScrollToAnchor(anchor){
+  if(!anchor) return;
+  setTimeout(()=>{
+    /* точний збіг або за початком (на випадок, якщо назву розділу в посиланні обрізано) */
+    const t = document.getElementById(anchor)
+      || [...document.querySelectorAll('.card.rte-render [id]')].find(x=>x.id.startsWith(anchor) || anchor.startsWith(x.id));
+    if(t) t.scrollIntoView({block:'start'});
+  }, 60);
+}
+function kbStartView(){
+  const {view, anchor} = kbViewOf(location.hash);
+  render(view);
+  if(anchor){ try{ history.replaceState({kb:1}, '', '#' + (kbRouteOf(view)||'') + '~' + anchor); }catch(e){} }
+  kbScrollToAnchor(anchor);
+}
+/* «Назад/Вперед» у браузері і вставлена вручну адреса; клік по <a href="#"> (state порожній, хеш порожній) — ігноруємо */
+window.addEventListener('popstate', (e)=>{
+  if(!(e.state && e.state.kb) && !location.hash.replace('#','')) return;
+  const {view, anchor} = kbViewOf(location.hash);
+  if(kbRenderCore(view) !== false) kbScrollToAnchor(anchor);
+});
+function kbLinkFor(view, anchor){
+  const r = kbRouteOf(view) || '';
+  return location.origin + location.pathname + (r ? '#' + r : '') + (anchor ? '~' + anchor : '');
+}
+/* на http:// (без TLS) navigator.clipboard недоступний — копіюємо через тимчасове поле */
+function kbCopy(text){
+  const done = ()=>{ if(typeof showToast==='function') showToast('Посилання скопійовано'); else kbToast('Посилання скопійовано'); };
+  const ta = document.createElement('textarea'); ta.value = text; ta.style.cssText='position:fixed;opacity:0;top:0;left:0';
+  document.body.appendChild(ta); ta.select();
+  let ok = false; try{ ok = document.execCommand('copy'); }catch(e){}
+  ta.remove();
+  if(ok) done(); else if(navigator.clipboard) navigator.clipboard.writeText(text).then(done, ()=>prompt('Скопіюйте посилання:', text)); else prompt('Скопіюйте посилання:', text);
+}
+function kbToast(msg){
+  let t = document.getElementById('kbToast');
+  if(!t){ t = document.createElement('div'); t.id='kbToast'; t.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#f2eefc;color:#121019;padding:8px 14px;border-radius:9px;font-size:13px;z-index:90;transition:opacity .2s;pointer-events:none'; document.body.appendChild(t); }
+  t.textContent = msg; t.style.opacity='1'; clearTimeout(t._h); t._h = setTimeout(()=>t.style.opacity='0', 1800);
+}
+/* хлібні крихти — клікабельні: розділ → предки */
+function kbCrumbLinks(admin){
+  const chain = kbChain(admin);
+  const root = chain[0];
+  const parts = [`<a class="kb-crumb" data-kb-go="section:${encodeURIComponent(root.crumb||'')}">${escapeHtml(cleanCrumb(root.crumb||'') || 'Розділ')}</a>`]
+    .concat(chain.slice(0,-1).map(x=>`<a class="kb-crumb" data-kb-go="${escapeHtml(x.id)}">${escapeHtml(x.title)}</a>`));
+  return parts.join('<span class="kb-sep">›</span>');
+}
+document.addEventListener('click', (e)=>{
+  const g = e.target.closest('[data-kb-go]'); if(g){ e.preventDefault(); render(g.dataset.kbGo); return; }
+  const h = e.target.closest('.kb-hlink');
+  if(h){ e.preventDefault(); const view = document.getElementById('main').dataset.kbView; history.replaceState({kb:1}, '', '#' + (kbRouteOf(view)||'') + '~' + h.dataset.anchor); kbCopy(kbLinkFor(view, h.dataset.anchor)); }
+});
+/* значок # біля кожного заголовка статті — посилання саме на цей розділ */
+function kbHeadingLinks(main, view){
+  main.dataset.kbView = view;
+  const used = {};
+  main.querySelectorAll('.card.rte-render h2, .card.rte-render h3, .card.rte-render h4').forEach(h=>{
+    if(!h.textContent.trim() || h.closest('#quizCard,#suggestCard,#fbCard,#relatedCard')) return;
+    let id = h.id || kbSlug(h.textContent);
+    if(used[id]){ used[id]++; id += '-' + used[id]; } else used[id] = 1;
+    h.id = id;
+    if(!h.querySelector('.kb-hlink')) h.insertAdjacentHTML('beforeend', `<button class="kb-hlink" type="button" data-anchor="${id}" title="Скопіювати посилання на цей розділ" aria-label="Посилання на розділ">#</button>`);
+  });
+}
+/* «Попередня / Наступна» — сусідні сторінки того ж рівня, у тому ж порядку, що й у дереві */
+function kbPagerHtml(admin){
+  const sib = ADMIN_ARTICLES.filter(a => admin.parentId ? a.parentId===admin.parentId : (!a.parentId && a.crumb===admin.crumb));
+  const i = sib.findIndex(a=>a.id===admin.id), pv = sib[i-1], nx = sib[i+1];
+  if(!pv && !nx) return '';
+  return `<div class="kb-pager">${pv ? `<button type="button" data-kb-go="${escapeHtml(pv.id)}"><small>← Попередня</small>${escapeHtml(pv.title)}</button>` : '<span></span>'}${nx ? `<button type="button" data-kb-go="${escapeHtml(nx.id)}"><small>Наступна →</small>${escapeHtml(nx.title)}</button>` : ''}</div>`;
+}
+/* картинки статті: клік — на весь екран; «Реальний розмір» — оригінал з прокруткою; ← → — інші картинки статті */
+(function(){
+  const lb = document.getElementById('lightbox'), img = document.getElementById('lightboxImg');
+  if(!lb || !img) return;
+  lb.insertAdjacentHTML('afterbegin', '<div class="kb-lb-bar"><span id="kbLbN"></span><button type="button" id="kbLbPrev" aria-label="Попередня картинка">←</button><button type="button" id="kbLbNext" aria-label="Наступна картинка">→</button><button type="button" id="kbLbZoom">Реальний розмір</button></div>');
+  const S = {list:[], i:0};
+  const show = (i)=>{
+    if(!S.list.length) return;
+    S.i = (i + S.list.length) % S.list.length;
+    img.src = S.list[S.i]; lb.classList.remove('kb-full'); document.getElementById('kbLbZoom').textContent = 'Реальний розмір';
+    document.getElementById('kbLbN').textContent = S.list.length > 1 ? `${S.i+1} / ${S.list.length}` : '';
+    document.getElementById('kbLbPrev').hidden = document.getElementById('kbLbNext').hidden = S.list.length < 2;
+    lb.scrollTo(0,0);
+  };
+  const zoom = (e)=>{ e.stopPropagation(); const f = lb.classList.toggle('kb-full'); document.getElementById('kbLbZoom').textContent = f ? 'Вмістити в екран' : 'Реальний розмір'; };
+  document.getElementById('kbLbZoom').addEventListener('click', zoom);
+  img.addEventListener('click', zoom);
+  document.getElementById('kbLbPrev').addEventListener('click', e=>{ e.stopPropagation(); show(S.i-1); });
+  document.getElementById('kbLbNext').addEventListener('click', e=>{ e.stopPropagation(); show(S.i+1); });
+  document.addEventListener('click', (e)=>{
+    const im = e.target.closest('.card.rte-render img');
+    if(!im || im.closest('.rte-gallery') || im.closest('.inline-scheme') || document.body.classList.contains('editing')) return;
+    S.list = [...document.querySelectorAll('.card.rte-render img')].filter(x=>!x.closest('.rte-gallery,.inline-scheme')).map(x=>x.src);
+    lb.classList.add('open'); show(S.list.indexOf(im.src));
+  });
+  document.addEventListener('keydown', (e)=>{
+    if(!lb.classList.contains('open')) return;
+    if(e.key==='Escape') lb.classList.remove('open','kb-full');
+    else if(e.key==='ArrowLeft') show(S.i-1);
+    else if(e.key==='ArrowRight') show(S.i+1);
+  });
+  /* закрили перегляд (будь-яким способом) — наступного разу відкриваємо «вміщеним в екран».
+     Перевірка contains обовʼязкова: classList.remove завжди перезаписує атрибут, і без неї спостерігач запускав би сам себе по колу */
+  new MutationObserver(()=>{ if(!lb.classList.contains('open') && lb.classList.contains('kb-full')) lb.classList.remove('kb-full'); }).observe(lb, {attributes:true, attributeFilter:['class']});
+})();
+
 loadAdminArticles()
   .then(()=>seedBuiltinArticles())
   .then(()=>{ renderAdminNav(); })
   .then(()=>loadScenarioList())
   .then(()=>seedBaggageScenario())
-  .then(()=>render('home'))
+  .then(()=>kbStartView())
   .then(()=>refreshNotifBadge());
 </script>
 </body>
