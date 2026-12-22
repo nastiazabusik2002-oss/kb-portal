@@ -1055,6 +1055,30 @@
   .section-block .canvas-card .cc-children{grid-column:2 / span 2;margin-top:6px;}
   .section-block-wrap{margin-bottom:18px;}
   .home-title{font-weight:600;letter-spacing:-.02em;}
+
+  /* тренажер фонетичного алфавіту */
+  .nt-modes{display:inline-flex;gap:4px;padding:3px;border:1px solid var(--kb-line);border-radius:9px;margin-bottom:16px;}
+  .nt-modes button{border:0;background:transparent;color:var(--kb-text2);padding:6px 12px;border-radius:7px;cursor:pointer;font:500 13px Inter,sans-serif;}
+  .nt-modes button.on{background:var(--kb-accent-soft);color:var(--kb-accent);}
+  .nt-card{border:1px solid var(--kb-line);border-radius:12px;padding:20px 22px;margin-bottom:14px;max-width:620px;}
+  .nt-stats{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font:12px 'JetBrains Mono',monospace;color:var(--muted);}
+  .nt-stats b{color:var(--text);}
+  .nt-q{font:600 64px/1.1 'Space Grotesk',Inter,sans-serif;text-align:center;margin:22px 0 4px;color:var(--text);letter-spacing:-.02em;}
+  .nt-hint{text-align:center;color:var(--muted);font-size:13px;margin-bottom:18px;}
+  .nt-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .nt-opt{display:flex;align-items:center;gap:10px;text-align:left;border:1px solid var(--kb-line);background:transparent;color:var(--text);border-radius:9px;padding:12px 14px;cursor:pointer;font:500 15px Inter,sans-serif;}
+  .nt-opt:hover:not(:disabled){border-color:var(--kb-accent);}
+  .nt-opt .nt-k{font:11px 'JetBrains Mono',monospace;color:var(--muted);width:18px;height:18px;border:1px solid var(--kb-line);border-radius:5px;display:grid;place-items:center;flex:none;}
+  .nt-opt.ok{border-color:var(--green);color:var(--green);background:rgba(62,203,152,.08);}
+  .nt-opt.bad{border-color:var(--red);color:var(--red);background:rgba(227,92,125,.08);}
+  .nt-opt:disabled{cursor:default;}
+  .nt-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px;min-height:34px;}
+  .nt-good{color:var(--green);font-weight:600;}.nt-badtxt{color:var(--red);}
+  .nt-next{border:1px solid var(--kb-accent);color:var(--kb-accent);background:transparent;border-radius:8px;padding:7px 14px;cursor:pointer;font:500 13px Inter,sans-serif;}
+  .nt-next small{opacity:.6;margin-left:6px;font-size:11px;}
+  .kb-trainer-btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--kb-accent);color:var(--kb-accent) !important;border-radius:9px;padding:9px 16px;cursor:pointer;text-decoration:none;font-weight:500;margin:6px 0 14px;}
+  .kb-trainer-btn:hover{background:var(--kb-accent-soft);}
+  @media (max-width:560px){.nt-opts{grid-template-columns:1fr;}.nt-q{font-size:48px;}}
 </style>
 </head>
 <body>
@@ -1432,6 +1456,7 @@ function kbRenderCore(view){
   if(view === 'staleArticles'){ renderStaleArticlesAdmin(); return; }
   if(view === 'users'){ renderUsersAdmin(); return; }
   if(view === 'mine'){ renderMyPage(); return; }
+  if(view === 'trainer:nato'){ renderNatoTrainer(); return; }
 
   const admin = ADMIN_ARTICLES.find(a=>a.id===view);
   const data = admin || KB[view];
@@ -5161,10 +5186,12 @@ function kbArticleRoute(a){
   return kbSlug(cleanCrumb(chain[0].crumb||'') || 'kb') + '/' + chain.map(x=>kbSlug(x.title)).join('/');
 }
 const KB_PLAIN_VIEWS = ['tests','mine','assistant'];
+const KB_SPECIAL_ROUTES = {'trainer:nato':'trenazher-alfavit'};   // окремі екрани з власною адресою
 function kbRouteOf(view){
   if(!view || view==='home') return '';
   if(view.startsWith('section:')) return 'rozdil/' + kbSlug(cleanCrumb(decodeURIComponent(view.slice(8))));
   if(KB_PLAIN_VIEWS.includes(view)) return view;
+  if(KB_SPECIAL_ROUTES[view]) return KB_SPECIAL_ROUTES[view];
   const a = ADMIN_ARTICLES.find(x=>x.id===view);
   if(a) return kbArticleRoute(a);
   if(KB[view]) return 'kb/' + view;
@@ -5176,6 +5203,8 @@ function kbViewOf(hash){
   const [path, anchor] = route.split('~');
   if(!path) return {view:'home'};
   if(KB_PLAIN_VIEWS.includes(path)) return {view:path};
+  const sp = Object.keys(KB_SPECIAL_ROUTES).find(k=>KB_SPECIAL_ROUTES[k]===path);
+  if(sp) return {view:sp};
   if(path.startsWith('rozdil/')){
     const crumb = [...new Set(ADMIN_ARTICLES.filter(a=>!a.parentId).map(a=>a.crumb))].find(c=>kbSlug(cleanCrumb(c||''))===path.slice(7));
     return {view: crumb ? 'section:'+encodeURIComponent(crumb) : 'home'};
@@ -5298,6 +5327,81 @@ function kbPagerHtml(admin){
      Перевірка contains обовʼязкова: classList.remove завжди перезаписує атрибут, і без неї спостерігач запускав би сам себе по колу */
   new MutationObserver(()=>{ if(!lb.classList.contains('open') && lb.classList.contains('kb-full')) lb.classList.remove('kb-full'); }).observe(lb, {attributes:true, attributeFilter:['class']});
 })();
+
+/* ================= ТРЕНАЖЕР ФОНЕТИЧНОГО АЛФАВІТУ (22.12.2026) =================
+   Випадає літера — обираєш слово NATO з 4 варіантів. Хибні варіанти навмисно на ту саму літеру
+   (Alpha / Amber / Anchor / Apple), щоб треба було знати саме слово, а не вгадувати за першою літерою.
+   Помилкові літери повертаються частіше, доки не відповіси правильно. */
+const NATO = [
+  ['A','Alpha',['Amber','Anchor','Apple']],['B','Bravo',['Bingo','Baker','Bridge']],['C','Charlie',['Carlos','Coffee','Canada']],
+  ['D','Delta',['Dingo','Dollar','Denver']],['E','Echo',['Eagle','Easy','Edward']],['F','Foxtrot',['Freddie','Falcon','Fiesta']],
+  ['G','Golf',['George','Gamma','Ginger']],['H','Hotel',['Harry','Henry','Honey']],['I','India',['Italy','Igloo','Iris']],
+  ['J','Juliett',['Jupiter','Jack','Jazz']],['K','Kilo',['King','Kiwi','Karl']],['L','Lima',['London','Lucky','Lemon']],
+  ['M','Mike',['Mary','Mango','Metro']],['N','November',['Nancy','Nectar','Nova']],['O','Oscar',['Oliver','Omega','Orange']],
+  ['P','Papa',['Peter','Pilot','Paris']],['Q','Quebec',['Queen','Quick','Quartz']],['R','Romeo',['Robert','Radio','Rome']],
+  ['S','Sierra',['Sugar','Sam','Sunny']],['T','Tango',['Tommy','Texas','Tiger']],['U','Uniform',['Uncle','Union','Ulysses']],
+  ['V','Victor',['Victory','Viking','Violet']],['W','Whiskey',['William','Winter','Water']],['X','X-ray',['Xenon','Xylophone','Xerox']],
+  ['Y','Yankee',['Yellow','Young','Yoga']],['Z','Zulu',['Zebra','Zero','Zorro']]
+];
+const NT = {mode:'letter', q:null, picked:null, ok:0, total:0, streak:0, best:0, missed:{}};
+function ntShuffle(a){ a=[...a]; for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function ntNext(){
+  /* літери з помилками випадають утричі частіше */
+  const pool = NATO.flatMap(e=>Array(NT.missed[e[0]] ? 3 : 1).fill(e)).filter(e=>!NT.q || e[0]!==NT.q.letter);
+  const e = pool[Math.floor(Math.random()*pool.length)];
+  if(NT.mode==='letter') NT.q = {letter:e[0], answer:e[1], options:ntShuffle([e[1], ...e[2]])};
+  else {
+    const others = ntShuffle(NATO.filter(x=>x[0]!==e[0])).slice(0,3).map(x=>x[0]);
+    NT.q = {letter:e[0], word:e[1], answer:e[0], options:ntShuffle([e[0], ...others])};
+  }
+  NT.picked = null;
+}
+function renderNatoTrainer(){
+  if(!NT.q) ntNext();
+  const main = document.getElementById('main');
+  const q = NT.q, art = ADMIN_ARTICLES.find(a=>a.title==='Фонетичний алфавіт (NATO)');
+  const pct = NT.total ? Math.round(NT.ok/NT.total*100) : 0;
+  main.innerHTML = `
+    <div class="back-link" data-kb-go="${art ? escapeHtml(art.id) : 'home'}">← ${art ? 'До статті' : 'Головна'}</div>
+    <div class="crumb">Тренажер</div>
+    <h1 class="title">🔤 Тренажер: фонетичний алфавіт</h1>
+    <div class="nt-modes" role="tablist">
+      <button type="button" class="${NT.mode==='letter'?'on':''}" data-nt-mode="letter" role="tab" aria-selected="${NT.mode==='letter'}">Літера → слово</button>
+      <button type="button" class="${NT.mode==='word'?'on':''}" data-nt-mode="word" role="tab" aria-selected="${NT.mode==='word'}">Слово → літера</button>
+    </div>
+    <div class="nt-card">
+      <div class="nt-stats"><span>Правильно <b>${NT.ok}</b> з ${NT.total}${NT.total ? ` · ${pct}%` : ''}</span><span>Серія <b>${NT.streak}</b> · рекорд ${NT.best}</span></div>
+      <div class="nt-q">${NT.mode==='letter' ? escapeHtml(q.letter) : escapeHtml(q.word)}</div>
+      <div class="nt-hint">${NT.mode==='letter' ? 'Яке слово відповідає цій літері?' : 'Яку літеру позначає це слово?'}</div>
+      <div class="nt-opts">${q.options.map((o,i)=>{
+        let cls=''; if(NT.picked!==null){ if(o===q.answer) cls='ok'; else if(o===NT.picked) cls='bad'; }
+        return `<button type="button" class="nt-opt ${cls}" data-nt-opt="${escapeHtml(o)}" ${NT.picked!==null?'disabled':''}><span class="nt-k">${i+1}</span>${escapeHtml(o)}</button>`;
+      }).join('')}</div>
+      <div class="nt-foot">${NT.picked===null ? '<span class="hint">Можна відповідати цифрами 1–4 на клавіатурі</span>'
+        : `<span class="${NT.picked===q.answer?'nt-good':'nt-badtxt'}">${NT.picked===q.answer ? 'Правильно!' : `Правильно: <b>${escapeHtml(q.letter)} — ${escapeHtml(NATO.find(e=>e[0]===q.letter)[1])}</b>`}</span>
+           <button type="button" class="nt-next" id="ntNext">Далі → <small>Enter</small></button>`}</div>
+    </div>
+    ${Object.keys(NT.missed).length ? `<p class="hint">Повторюєш частіше: ${Object.keys(NT.missed).sort().map(l=>`<b>${l}</b> ${NATO.find(e=>e[0]===l)[1]}`).join(' · ')}</p>` : ''}
+    <button type="button" class="edit-toggle-btn" id="ntReset">Почати спочатку</button>`;
+  document.getElementById('ntReset').onclick = ()=>{ Object.assign(NT,{q:null,picked:null,ok:0,total:0,streak:0,missed:{}}); renderNatoTrainer(); };
+  const nx = document.getElementById('ntNext'); if(nx){ nx.onclick = ()=>{ ntNext(); renderNatoTrainer(); }; nx.focus(); }
+}
+function ntAnswer(o){
+  if(!NT.q || NT.picked!==null) return;
+  NT.picked = o; NT.total++;
+  if(o===NT.q.answer){ NT.ok++; NT.streak++; NT.best=Math.max(NT.best,NT.streak); delete NT.missed[NT.q.letter]; }
+  else { NT.streak=0; NT.missed[NT.q.letter]=1; }
+  renderNatoTrainer();
+}
+document.addEventListener('click', e=>{
+  const o = e.target.closest('[data-nt-opt]'); if(o){ ntAnswer(o.dataset.ntOpt); return; }
+  const m = e.target.closest('[data-nt-mode]'); if(m){ NT.mode = m.dataset.ntMode; NT.q=null; renderNatoTrainer(); }
+});
+document.addEventListener('keydown', e=>{
+  if(!document.querySelector('.nt-card') || (e.target.closest && e.target.closest('input,textarea,[contenteditable]'))) return;
+  if(/^[1-4]$/.test(e.key) && NT.picked===null){ const o = NT.q.options[+e.key-1]; if(o) ntAnswer(o); }
+  else if(e.key==='Enter' && NT.picked!==null){ e.preventDefault(); ntNext(); renderNatoTrainer(); }
+});
 
 loadAdminArticles()
   .then(()=>seedBuiltinArticles())
