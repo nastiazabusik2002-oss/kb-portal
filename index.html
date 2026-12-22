@@ -1000,8 +1000,6 @@
   body.light .nav-item{color:var(--kb-text2);}
   body.light .nav-item.active{color:var(--kb-accent);background:var(--kb-accent-soft);}
   /* сторінка */
-  main{padding:34px 48px 80px;max-width:860px;}
-  body.nav-collapsed main{max-width:1000px;}
   .crumb{font-size:12px;letter-spacing:0;margin-bottom:12px;}
   h1.title{font-size:30px;font-weight:600;letter-spacing:-.02em;line-height:1.2;display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
   body.light h1.title{color:#231a33;}
@@ -1022,8 +1020,15 @@
   .toc{background:transparent;border:0;border-left:1px solid var(--kb-line);border-radius:0;padding:4px 0 4px 14px;}
   .toc a{border-left:0;padding:4px 0;color:var(--muted);font-size:12.5px;}
   .toc a:hover{color:var(--kb-accent);}
-  @media (min-width:1500px){
-    .toc{position:fixed;right:28px;top:110px;width:230px;max-height:calc(100vh - 140px);overflow:auto;margin:0;}
+  /* контент притиснутий до меню (не по центру з порожніми полями), рядок тексту ~80 символів;
+     зміст статті — у вільній колонці праворуч від тексту */
+  main{margin:0;max-width:none;padding:30px 44px 80px;}
+  body.nav-collapsed main{max-width:none;}
+  main > *{max-width:880px;}
+  main > .home-hero,main > .home-grid{max-width:880px;margin-left:0;margin-right:0;}
+  @media (min-width:1320px){
+    .toc{position:fixed;top:96px;left:calc(260px + 44px + 880px + 40px);width:240px;max-height:calc(100vh - 130px);overflow:auto;margin:0;}
+    body.nav-collapsed .toc{left:calc(44px + 880px + 40px);}
   }
   /* розділи й головна: пласкі картки без «стрибків», підрозділи — тихі посилання замість таблеток */
   .canvas-card{background:var(--kb-panel);border:1px solid var(--kb-line);border-radius:10px;box-shadow:none;}
@@ -1036,6 +1041,15 @@
   .cc-child-btn{background:transparent;border:0;border-radius:0;padding:2px 0;font-size:12.5px;color:var(--kb-text2);}
   .cc-child-btn:hover{background:transparent;color:var(--kb-accent);text-decoration:underline;text-underline-offset:3px;}
   .home-search{border-radius:10px;background:var(--kb-panel);border-color:var(--kb-line);}
+  /* сторінка розділу — компактним списком, як у прев'ю: назва, під нею підрозділи тихими посиланнями */
+  .canvas-card-grid.section-block{display:flex;flex-direction:column;gap:0;padding:0;background:transparent;border:0;border-top:1px solid var(--kb-line);border-radius:0;box-shadow:none;}
+  .section-block .canvas-card{width:100%;box-sizing:border-box;background:transparent;border:0;border-bottom:1px solid var(--kb-line);border-radius:0;padding:13px 4px;display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:baseline;column-gap:6px;animation:none;}
+  .section-block .canvas-card:hover{background:var(--kb-soft);}
+  .section-block .canvas-card .cc-icon{font-size:15px;margin:0;grid-row:1 / span 3;}
+  .section-block .canvas-card .cc-title{font-size:14.5px;grid-column:2;}
+  .section-block .canvas-card .cc-meta{grid-column:3;grid-row:1;margin:0;}
+  .section-block .canvas-card .cc-children{grid-column:2 / span 2;margin-top:6px;}
+  .section-block-wrap{margin-bottom:18px;}
   .home-title{font-weight:600;letter-spacing:-.02em;}
 </style>
 </head>
