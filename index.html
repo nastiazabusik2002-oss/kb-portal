@@ -1022,13 +1022,17 @@
   .toc a:hover{color:var(--kb-accent);}
   /* контент притиснутий до меню (не по центру з порожніми полями), рядок тексту ~80 символів;
      зміст статті — у вільній колонці праворуч від тексту */
-  main{margin:0;max-width:none;padding:30px 44px 80px;}
-  body.nav-collapsed main{max-width:none;}
-  main > *{max-width:880px;}
-  main > .home-hero,main > .home-grid{max-width:880px;margin-left:0;margin-right:0;}
+  /* сторінка завжди по центру вільного місця (і з відкритим, і з закритим меню);
+     стаття зі змістом — дві колонки: текст ~880px + зміст праворуч (липне при прокрутці) */
+  main{margin:0 auto;max-width:968px;padding:30px 44px 80px;}
+  body.nav-collapsed main{max-width:968px;}
+  main > .home-hero,main > .home-grid{max-width:none;}
   @media (min-width:1320px){
-    .toc{position:fixed;top:96px;left:calc(260px + 44px + 880px + 40px);width:240px;max-height:calc(100vh - 130px);overflow:auto;margin:0;}
-    body.nav-collapsed .toc{left:calc(44px + 880px + 40px);}
+    main:has(> #tocSlot .toc){max-width:1248px;display:grid;grid-template-columns:minmax(0,880px) 240px;column-gap:40px;justify-content:center;align-content:start;}
+    main:has(> #tocSlot .toc) > *{grid-column:1;min-width:0;}
+    main:has(> #tocSlot .toc) > #tocSlot{grid-column:2;grid-row:1 / span 60;align-self:start;position:sticky;top:90px;max-height:calc(100vh - 120px);overflow:auto;}
+    main:has(> #tocSlot .toc) .toc{margin:0;}
+    main:has(> #tocSlot .toc) > .back-link{justify-self:start;}
   }
   /* розділи й головна: пласкі картки без «стрибків», підрозділи — тихі посилання замість таблеток */
   .canvas-card{background:var(--kb-panel);border:1px solid var(--kb-line);border-radius:10px;box-shadow:none;}
