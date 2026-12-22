@@ -1079,6 +1079,7 @@
   .kb-trainer-btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--kb-accent);color:var(--kb-accent) !important;border-radius:9px;padding:9px 16px;cursor:pointer;text-decoration:none;font-weight:500;margin:6px 0 14px;}
   .kb-trainer-btn:hover{background:var(--kb-accent-soft);}
   @media (max-width:560px){.nt-opts{grid-template-columns:1fr;}.nt-q{font-size:48px;}}
+  .kb-qdot{width:6px;height:6px;border-radius:50%;background:var(--green);flex:none;margin-left:6px;}
 </style>
 </head>
 <body>
@@ -3798,6 +3799,12 @@ function renderNavNode(article, container, depth){
   label.className = 'nav-tree-label';
   label.textContent = article.title || '(без назви)';
   left.appendChild(label);
+  /* зелена крапка — у статті є тест */
+  if(article.quiz && article.quiz.length){
+    const qd = document.createElement('span');
+    qd.className = 'kb-qdot'; qd.title = 'Є тест (' + article.quiz.length + ' пит.)';
+    row.appendChild(qd);
+  }
 
   if(article.navNote){
     const note = document.createElement('span');
